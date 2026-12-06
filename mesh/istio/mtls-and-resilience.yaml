@@ -1,0 +1,112 @@
+apiVersion: security.istio.io/v1beta1
+kind: PeerAuthentication
+metadata:
+  name: default-strict-mtls
+  namespace: bottradeforex
+spec:
+  mtls:
+    mode: STRICT
+---
+apiVersion: networking.istio.io/v1beta1
+kind: DestinationRule
+metadata:
+  name: auth-service-dr
+  namespace: bottradeforex
+spec:
+  host: auth-service
+  trafficPolicy:
+    tls: { mode: ISTIO_MUTUAL }
+    connectionPool:
+      tcp: { maxConnections: 100 }
+      http: { http1MaxPendingRequests: 50, maxRequestsPerConnection: 10 }
+    outlierDetection:
+      consecutive5xxErrors: 5
+      interval: 10s
+      baseEjectionTime: 15s
+  subsets:
+    - name: v1
+      labels: { version: v1 }
+---
+apiVersion: networking.istio.io/v1beta1
+kind: DestinationRule
+metadata:
+  name: market-data-service-dr
+  namespace: bottradeforex
+spec:
+  host: market-data-service
+  trafficPolicy:
+    tls: { mode: ISTIO_MUTUAL }
+    connectionPool:
+      tcp: { maxConnections: 500 }
+      http: { http2MaxRequests: 500 }
+    outlierDetection:
+      consecutive5xxErrors: 5
+      interval: 10s
+      baseEjectionTime: 15s
+  subsets:
+    - name: v1
+      labels: { version: v1 }
+---
+apiVersion: networking.istio.io/v1beta1
+kind: DestinationRule
+metadata:
+  name: workspace-service-dr
+  namespace: bottradeforex
+spec:
+  host: workspace-service
+  trafficPolicy:
+    tls: { mode: ISTIO_MUTUAL }
+    outlierDetection:
+      consecutive5xxErrors: 5
+      interval: 10s
+      baseEjectionTime: 15s
+  subsets:
+    - name: v1
+      labels: { version: v1 }
+---
+apiVersion: networking.istio.io/v1beta1
+kind: DestinationRule
+metadata:
+  name: alert-service-dr
+  namespace: bottradeforex
+spec:
+  host: alert-service
+  trafficPolicy:
+    tls: { mode: ISTIO_MUTUAL }
+    outlierDetection:
+      consecutive5xxErrors: 5
+      interval: 10s
+      baseEjectionTime: 15s
+  subsets:
+    - name: v1
+      labels: { version: v1 }
+---
+apiVersion: networking.istio.io/v1beta1
+kind: DestinationRule
+metadata:
+  name: community-service-dr
+  namespace: bottradeforex
+spec:
+  host: community-service
+  trafficPolicy:
+    tls: { mode: ISTIO_MUTUAL }
+    outlierDetection:
+      consecutive5xxErrors: 5
+      interval: 10s
+      baseEjectionTime: 15s
+  subsets:
+    - name: v1
+      labels: { version: v1 }
+---
+apiVersion: networking.istio.io/v1beta1
+kind: DestinationRule
+metadata:
+  name: web-dr
+  namespace: bottradeforex
+spec:
+  host: web
+  trafficPolicy:
+    tls: { mode: ISTIO_MUTUAL }
+  subsets:
+    - name: v1
+      labels: { version: v1 }

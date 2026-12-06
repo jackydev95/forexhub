@@ -1,0 +1,43 @@
+<svg viewBox="0 0 1024 1024" xmlns="http://www.w3.org/2000/svg">
+  <title>ForexHub App Icon</title>
+  <defs>
+    <linearGradient id="fh-bg" x1="64" y1="48" x2="960" y2="976" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#0B1F3A" />
+      <stop offset="55%" stop-color="#0E3B5C" />
+      <stop offset="100%" stop-color="#087F73" />
+    </linearGradient>
+    <linearGradient id="fh-accent" x1="200" y1="820" x2="860" y2="180" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#00D09C" />
+      <stop offset="55%" stop-color="#22D3EE" />
+      <stop offset="100%" stop-color="#38BDF8" />
+    </linearGradient>
+    <linearGradient id="fh-bar" x1="0" y1="1" x2="0" y2="0">
+      <stop offset="0%" stop-color="#00C48C" />
+      <stop offset="100%" stop-color="#5EEAD4" />
+    </linearGradient>
+  </defs>
+
+  <!-- Squircle container -->
+  <rect width="1024" height="1024" rx="224" fill="url(#fh-bg)" />
+  <rect x="28" y="28" width="968" height="968" rx="198" fill="none" stroke="url(#fh-accent)" stroke-opacity="0.28" stroke-width="14" />
+
+  <!-- Subtle hub network grid arc -->
+  <circle cx="512" cy="512" r="360" fill="none" stroke="#38BDF8" stroke-opacity="0.12" stroke-width="12" stroke-dasharray="28 24" />
+
+  <!-- Geometric "F" pillar (Left) -->
+  <path fill="#FFFFFF" d="M210 256 H510 V356 H322 V474 H478 V568 H322 V776 H210 Z" />
+
+  <!-- Geometric "H" / Hub candlestick structure (Right) -->
+  <path fill="#FFFFFF" d="M558 256 H666 V474 H742 V256 H848 V776 H742 V568 H666 V776 H558 Z" />
+
+  <!-- Bullish candlestick & breakout trend line uniting F & H -->
+  <rect x="498" y="618" width="38" height="158" rx="12" fill="url(#fh-bar)" />
+  <rect x="512" y="574" width="10" height="48" rx="5" fill="#5EEAD4" />
+  <path d="M196 766 L422 612 L526 654 L806 318" fill="none" stroke="url(#fh-accent)" stroke-width="34" stroke-linecap="round" stroke-linejoin="round" />
+  <!-- Breakout arrow head -->
+  <path d="M718 308 L828 292 L814 402" fill="none" stroke="#38BDF8" stroke-width="34" stroke-linecap="round" stroke-linejoin="round" />
+
+  <!-- Glowing Hub nodes -->
+  <circle cx="422" cy="612" r="24" fill="#0B1F3A" stroke="#00D09C" stroke-width="14" />
+  <circle cx="526" cy="654" r="24" fill="#0B1F3A" stroke="#22D3EE" stroke-width="14" />
+</svg>

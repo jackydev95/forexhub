@@ -1,0 +1,82 @@
+apiVersion: networking.istio.io/v1beta1
+kind: Gateway
+metadata:
+  name: btf-gateway
+  namespace: bottradeforex
+spec:
+  selector:
+    istio: ingressgateway
+  servers:
+    - port:
+        number: 80
+        name: http
+        protocol: HTTP
+      hosts:
+        - "*"
+---
+apiVersion: networking.istio.io/v1beta1
+kind: VirtualService
+metadata:
+  name: btf-routes
+  namespace: bottradeforex
+spec:
+  hosts:
+    - "*"
+  gateways:
+    - btf-gateway
+  http:
+    # Live SSE Market Stream — no timeout
+    - match:
+        - uri: { prefix: /api/stream }
+      timeout: 0s
+      route:
+        - destination: { host: market-data-service, port: { number: 4002 }, subset: v1 }
+    # Market Data REST
+    - match:
+        - uri: { prefix: /api/brokers }
+        - uri: { prefix: /api/bars }
+        - uri: { prefix: /api/quotes }
+        - uri: { prefix: /api/hot }
+      retries:
+        attempts: 3
+        perTryTimeout: 2s
+        retryOn: 5xx,connect-failure,reset
+      route:
+        - destination: { host: market-data-service, port: { number: 4002 }, subset: v1 }
+    # Workspace Store
+    - match:
+        - uri: { prefix: /api/store/ }
+      retries:
+        attempts: 2
+        perTryTimeout: 2s
+      route:
+        - destination: { host: workspace-service, port: { number: 4003 }, subset: v1 }
+    # Alert Engine
+    - match:
+        - uri: { prefix: /api/alerts }
+      retries:
+        attempts: 2
+        perTryTimeout: 2s
+      route:
+        - destination: { host: alert-service, port: { number: 4004 }, subset: v1 }
+    # Community (Calendar, Chat, Ideas)
+    - match:
+        - uri: { prefix: /api/calendar }
+        - uri: { prefix: /api/chat }
+        - uri: { prefix: /api/ideas }
+      retries:
+        attempts: 2
+        perTryTimeout: 2s
+      route:
+        - destination: { host: community-service, port: { number: 4005 }, subset: v1 }
+    # Auth & Admin
+    - match:
+        - uri: { prefix: /api/ }
+      retries:
+        attempts: 2
+        perTryTimeout: 2s
+      route:
+        - destination: { host: auth-service, port: { number: 4001 }, subset: v1 }
+    # Next.js Web Frontend
+    - route:
+        - destination: { host: web, port: { number: 80 }, subset: v1 }

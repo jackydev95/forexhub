@@ -1,0 +1,13 @@
+node_modules
+.next
+dist
+.data
+*.log
+.DS_Store
+mesh/certs/*.pem
+mesh/certs/*.key
+mesh/certs/*.srl
+mesh/certs/*.csr
+.env
+.env.local
+*.tsbuildinfo

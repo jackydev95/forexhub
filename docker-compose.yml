@@ -1,0 +1,175 @@
+services:
+  # ============================================================
+  # Edge Service Mesh Gateway (Envoy mTLS Ingress -> Sidecars)
+  # ============================================================
+  envoy-gateway:
+    image: envoyproxy/envoy:v1.31-latest
+    command: ["-c", "/etc/envoy/envoy.yaml", "--log-level", "warn"]
+    ports:
+      - "8080:8080"
+      - "9901:9901"
+    volumes:
+      - ./mesh/envoy/gateway.yaml:/etc/envoy/envoy.yaml:ro
+      - ./mesh/certs:/etc/envoy/certs:ro
+    depends_on:
+      - auth-service
+      - market-data-service
+      - workspace-service
+      - alert-service
+      - community-service
+    networks:
+      - btf-mesh
+
+  # ============================================================
+  # Next.js Web Frontend (BFF routing all /api/* via Mesh Gateway)
+  # ============================================================
+  web:
+    build:
+      context: .
+      dockerfile: apps/web/Dockerfile
+    environment:
+      - PORT=3000
+      - MESH_GATEWAY_URL=http://envoy-gateway:8080
+      - MESH_DATA_PLANE=Envoy v1.31 Sidecar Mesh (mTLS STRICT)
+    ports:
+      - "3000:3000"
+    depends_on:
+      - envoy-gateway
+    networks:
+      - btf-mesh
+
+  # ============================================================
+  # Microservice 1: Auth & Admin Service + Envoy mTLS Sidecar
+  # ============================================================
+  auth-service:
+    build:
+      context: .
+      dockerfile: services/auth-service/Dockerfile
+    environment:
+      - PORT=4001
+      - DATA_DIR=/data
+      - AUTO_VERIFY_USERS=true
+    volumes:
+      - auth_data:/data
+    networks:
+      - btf-mesh
+
+  auth-sidecar:
+    image: envoyproxy/envoy:v1.31-latest
+    command: ["-c", "/etc/envoy/envoy.yaml", "--log-level", "warn"]
+    network_mode: "service:auth-service"
+    volumes:
+      - ./mesh/envoy/auth-sidecar.yaml:/etc/envoy/envoy.yaml:ro
+      - ./mesh/certs:/etc/envoy/certs:ro
+    depends_on:
+      - auth-service
+
+  # ============================================================
+  # Microservice 2: Market Data & SSE Stream + Envoy mTLS Sidecar
+  # ============================================================
+  market-data-service:
+    build:
+      context: .
+      dockerfile: services/market-data-service/Dockerfile
+    environment:
+      - PORT=4002
+    networks:
+      - btf-mesh
+
+  market-sidecar:
+    image: envoyproxy/envoy:v1.31-latest
+    command: ["-c", "/etc/envoy/envoy.yaml", "--log-level", "warn"]
+    network_mode: "service:market-data-service"
+    volumes:
+      - ./mesh/envoy/market-sidecar.yaml:/etc/envoy/envoy.yaml:ro
+      - ./mesh/certs:/etc/envoy/certs:ro
+    depends_on:
+      - market-data-service
+
+  # ============================================================
+  # Microservice 3: Workspace Store Service + Envoy mTLS Sidecar
+  # ============================================================
+  workspace-service:
+    build:
+      context: .
+      dockerfile: services/workspace-service/Dockerfile
+    environment:
+      - PORT=4003
+      - DATA_DIR=/data
+      - MESH_EGRESS_URL=http://127.0.0.1:15001
+    volumes:
+      - workspace_data:/data
+    networks:
+      - btf-mesh
+
+  workspace-sidecar:
+    image: envoyproxy/envoy:v1.31-latest
+    command: ["-c", "/etc/envoy/envoy.yaml", "--log-level", "warn"]
+    network_mode: "service:workspace-service"
+    volumes:
+      - ./mesh/envoy/workspace-sidecar.yaml:/etc/envoy/envoy.yaml:ro
+      - ./mesh/certs:/etc/envoy/certs:ro
+    depends_on:
+      - workspace-service
+
+  # ============================================================
+  # Microservice 4: Alert Engine Service + Envoy mTLS Sidecar
+  # ============================================================
+  alert-service:
+    build:
+      context: .
+      dockerfile: services/alert-service/Dockerfile
+    environment:
+      - PORT=4004
+      - DATA_DIR=/data
+      - MESH_EGRESS_URL=http://127.0.0.1:15001
+    volumes:
+      - alert_data:/data
+    networks:
+      - btf-mesh
+
+  alert-sidecar:
+    image: envoyproxy/envoy:v1.31-latest
+    command: ["-c", "/etc/envoy/envoy.yaml", "--log-level", "warn"]
+    network_mode: "service:alert-service"
+    volumes:
+      - ./mesh/envoy/alert-sidecar.yaml:/etc/envoy/envoy.yaml:ro
+      - ./mesh/certs:/etc/envoy/certs:ro
+    depends_on:
+      - alert-service
+
+  # ============================================================
+  # Microservice 5: Community (Chat, Ideas, Calendar) + Sidecar
+  # ============================================================
+  community-service:
+    build:
+      context: .
+      dockerfile: services/community-service/Dockerfile
+    environment:
+      - PORT=4005
+      - DATA_DIR=/data
+      - MESH_EGRESS_URL=http://127.0.0.1:15001
+    volumes:
+      - community_data:/data
+    networks:
+      - btf-mesh
+
+  community-sidecar:
+    image: envoyproxy/envoy:v1.31-latest
+    command: ["-c", "/etc/envoy/envoy.yaml", "--log-level", "warn"]
+    network_mode: "service:community-service"
+    volumes:
+      - ./mesh/envoy/community-sidecar.yaml:/etc/envoy/envoy.yaml:ro
+      - ./mesh/certs:/etc/envoy/certs:ro
+    depends_on:
+      - community-service
+
+networks:
+  btf-mesh:
+    driver: bridge
+
+volumes:
+  auth_data:
+  workspace_data:
+  alert_data:
+  community_data:

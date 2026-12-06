@@ -1,0 +1,273 @@
+apiVersion: v1
+kind: ServiceAccount
+metadata: { name: web, namespace: bottradeforex }
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata: { name: auth-service, namespace: bottradeforex }
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata: { name: market-data-service, namespace: bottradeforex }
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata: { name: workspace-service, namespace: bottradeforex }
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata: { name: alert-service, namespace: bottradeforex }
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata: { name: community-service, namespace: bottradeforex }
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: web
+  namespace: bottradeforex
+spec:
+  replicas: 2
+  selector:
+    matchLabels: { app: web }
+  template:
+    metadata:
+      labels: { app: web, version: v1 }
+    spec:
+      serviceAccountName: web
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+      containers:
+        - name: web
+          image: bottradeforex/web:latest
+          ports: [{ name: http, containerPort: 3000 }]
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities: { drop: ["ALL"] }
+          resources:
+            requests: { cpu: "100m", memory: "192Mi" }
+            limits: { cpu: "500m", memory: "512Mi" }
+          env:
+            - name: MESH_GATEWAY_URL
+              value: http://istio-ingressgateway.istio-system.svc.cluster.local
+            - name: MESH_DATA_PLANE
+              value: Istio Envoy Sidecar Mesh (mTLS STRICT)
+          readinessProbe: { httpGet: { path: /login, port: 3000 }, initialDelaySeconds: 5 }
+          livenessProbe: { httpGet: { path: /login, port: 3000 }, initialDelaySeconds: 10 }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: web
+  namespace: bottradeforex
+spec:
+  selector: { app: web }
+  ports: [{ name: http, port: 80, targetPort: 3000 }]
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: auth-service
+  namespace: bottradeforex
+spec:
+  replicas: 2
+  selector:
+    matchLabels: { app: auth-service }
+  template:
+    metadata:
+      labels: { app: auth-service, version: v1 }
+    spec:
+      serviceAccountName: auth-service
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+      containers:
+        - name: auth-service
+          image: bottradeforex/auth-service:latest
+          ports: [{ name: http, containerPort: 4001 }]
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities: { drop: ["ALL"] }
+          resources:
+            requests: { cpu: "100m", memory: "128Mi" }
+            limits: { cpu: "400m", memory: "256Mi" }
+          readinessProbe: { httpGet: { path: /readyz, port: 4001 }, initialDelaySeconds: 3 }
+          livenessProbe: { httpGet: { path: /healthz, port: 4001 }, initialDelaySeconds: 5 }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: auth-service
+  namespace: bottradeforex
+spec:
+  selector: { app: auth-service }
+  ports: [{ name: http, port: 4001, targetPort: 4001 }]
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: market-data-service
+  namespace: bottradeforex
+spec:
+  replicas: 2
+  selector:
+    matchLabels: { app: market-data-service }
+  template:
+    metadata:
+      labels: { app: market-data-service, version: v1 }
+    spec:
+      serviceAccountName: market-data-service
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+      containers:
+        - name: market-data-service
+          image: bottradeforex/market-data-service:latest
+          ports: [{ name: http, containerPort: 4002 }]
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities: { drop: ["ALL"] }
+          resources:
+            requests: { cpu: "150m", memory: "192Mi" }
+            limits: { cpu: "500m", memory: "512Mi" }
+          readinessProbe: { httpGet: { path: /readyz, port: 4002 }, initialDelaySeconds: 3 }
+          livenessProbe: { httpGet: { path: /healthz, port: 4002 }, initialDelaySeconds: 5 }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: market-data-service
+  namespace: bottradeforex
+spec:
+  selector: { app: market-data-service }
+  ports: [{ name: http, port: 4002, targetPort: 4002 }]
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: workspace-service
+  namespace: bottradeforex
+spec:
+  replicas: 2
+  selector:
+    matchLabels: { app: workspace-service }
+  template:
+    metadata:
+      labels: { app: workspace-service, version: v1 }
+    spec:
+      serviceAccountName: workspace-service
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+      containers:
+        - name: workspace-service
+          image: bottradeforex/workspace-service:latest
+          ports: [{ name: http, containerPort: 4003 }]
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities: { drop: ["ALL"] }
+          resources:
+            requests: { cpu: "100m", memory: "128Mi" }
+            limits: { cpu: "400m", memory: "256Mi" }
+          env:
+            - name: AUTH_SERVICE_MESH_URL
+              value: http://auth-service.bottradeforex.svc.cluster.local:4001
+          readinessProbe: { httpGet: { path: /readyz, port: 4003 }, initialDelaySeconds: 3 }
+          livenessProbe: { httpGet: { path: /healthz, port: 4003 }, initialDelaySeconds: 5 }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: workspace-service
+  namespace: bottradeforex
+spec:
+  selector: { app: workspace-service }
+  ports: [{ name: http, port: 4003, targetPort: 4003 }]
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: alert-service
+  namespace: bottradeforex
+spec:
+  replicas: 2
+  selector:
+    matchLabels: { app: alert-service }
+  template:
+    metadata:
+      labels: { app: alert-service, version: v1 }
+    spec:
+      serviceAccountName: alert-service
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+      containers:
+        - name: alert-service
+          image: bottradeforex/alert-service:latest
+          ports: [{ name: http, containerPort: 4004 }]
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities: { drop: ["ALL"] }
+          resources:
+            requests: { cpu: "100m", memory: "128Mi" }
+            limits: { cpu: "400m", memory: "256Mi" }
+          env:
+            - name: AUTH_SERVICE_MESH_URL
+              value: http://auth-service.bottradeforex.svc.cluster.local:4001
+            - name: MARKET_SERVICE_MESH_URL
+              value: http://market-data-service.bottradeforex.svc.cluster.local:4002
+          readinessProbe: { httpGet: { path: /readyz, port: 4004 }, initialDelaySeconds: 3 }
+          livenessProbe: { httpGet: { path: /healthz, port: 4004 }, initialDelaySeconds: 5 }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: alert-service
+  namespace: bottradeforex
+spec:
+  selector: { app: alert-service }
+  ports: [{ name: http, port: 4004, targetPort: 4004 }]
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: community-service
+  namespace: bottradeforex
+spec:
+  replicas: 2
+  selector:
+    matchLabels: { app: community-service }
+  template:
+    metadata:
+      labels: { app: community-service, version: v1 }
+    spec:
+      serviceAccountName: community-service
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+      containers:
+        - name: community-service
+          image: bottradeforex/community-service:latest
+          ports: [{ name: http, containerPort: 4005 }]
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities: { drop: ["ALL"] }
+          resources:
+            requests: { cpu: "100m", memory: "128Mi" }
+            limits: { cpu: "400m", memory: "256Mi" }
+          env:
+            - name: AUTH_SERVICE_MESH_URL
+              value: http://auth-service.bottradeforex.svc.cluster.local:4001
+          readinessProbe: { httpGet: { path: /readyz, port: 4005 }, initialDelaySeconds: 3 }
+          livenessProbe: { httpGet: { path: /healthz, port: 4005 }, initialDelaySeconds: 5 }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: community-service
+  namespace: bottradeforex
+spec:
+  selector: { app: community-service }
+  ports: [{ name: http, port: 4005, targetPort: 4005 }]

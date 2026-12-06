@@ -1,0 +1,65 @@
+apiVersion: security.istio.io/v1beta1
+kind: AuthorizationPolicy
+metadata:
+  name: auth-service-zero-trust
+  namespace: bottradeforex
+spec:
+  selector:
+    matchLabels: { app: auth-service }
+  action: ALLOW
+  rules:
+    - from:
+        - source:
+            principals:
+              - "cluster.local/ns/istio-system/sa/istio-ingressgateway-service-account"
+              - "cluster.local/ns/bottradeforex/sa/web"
+      to:
+        - operation:
+            paths: ["/api/*"]
+    - from:
+        - source:
+            principals:
+              - "cluster.local/ns/bottradeforex/sa/workspace-service"
+              - "cluster.local/ns/bottradeforex/sa/alert-service"
+              - "cluster.local/ns/bottradeforex/sa/community-service"
+      to:
+        - operation:
+            paths: ["/internal/auth/verify"]
+---
+apiVersion: security.istio.io/v1beta1
+kind: AuthorizationPolicy
+metadata:
+  name: market-internal-zero-trust
+  namespace: bottradeforex
+spec:
+  selector:
+    matchLabels: { app: market-data-service }
+  action: ALLOW
+  rules:
+    - from:
+        - source:
+            principals:
+              - "cluster.local/ns/istio-system/sa/istio-ingressgateway-service-account"
+              - "cluster.local/ns/bottradeforex/sa/web"
+      to:
+        - operation:
+            paths: ["/api/*"]
+    - from:
+        - source:
+            principals:
+              - "cluster.local/ns/bottradeforex/sa/alert-service"
+      to:
+        - operation:
+            paths: ["/internal/market/prices"]
+---
+apiVersion: telemetry.istio.io/v1alpha1
+kind: Telemetry
+metadata:
+  name: mesh-telemetry
+  namespace: bottradeforex
+spec:
+  accessLogging:
+    - providers:
+        - name: envoy
+  tracing:
+    - randomSamplingPercentage: 100.0

@@ -1,0 +1,21 @@
+{
+  "name": "bot-tfx",
+  "version": "1.0.0",
+  "private": true,
+  "description": "BotTradeForex full clone — Next.js + Microservices + Envoy/Istio Service Mesh",
+  "packageManager": "pnpm@10.33.2",
+  "scripts": {
+    "dev": "node scripts/dev-all.mjs",
+    "build": "pnpm --filter @btf/shared build && pnpm --filter './services/*' build && pnpm --filter @btf/local-mesh build && pnpm --filter @btf/web build",
+    "test": "pnpm --filter @btf/shared test && pnpm --filter './services/*' test",
+    "typecheck": "pnpm -r run typecheck",
+    "mesh:certs": "bash mesh/certs/generate-certs.sh",
+    "mesh:up": "bash mesh/certs/generate-certs.sh && docker compose up --build",
+    "mesh:down": "docker compose down -v"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.2",
+    "tsx": "^4.19.2",
+    "typescript": "^5.7.2"
+  }
+}
